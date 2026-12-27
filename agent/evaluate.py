@@ -24,6 +24,8 @@ def grade(case: dict, r: dict) -> str | None:
     text = r["draft"].lower().replace(",", "")
     missing = [w for w in case.get("must_include", []) if str(w).lower().replace(",", "") not in text]
     leaked = [w for w in case.get("must_not_include", []) if str(w).lower().replace(",", "") in text]
+    if case.get("must_include_any") and not any(w in text for w in case["must_include_any"]):
+        return f"has none of {case['must_include_any']}"
     return f"missing {missing}" if missing else f"should not say {leaked}" if leaked else None
 
 
