@@ -1,0 +1,13 @@
+{
+  "tables": {
+    "market": {
+      "EXBK": {"company": "Example Bank", "last_price": "QAR 16.42", "change_today": "+0.8%"},
+      "EXTL": {"company": "Example Telecom", "last_price": "QAR 11.05", "change_today": "-0.3%"},
+      "EXPT": {"company": "Example Ports", "last_price": "QAR 7.90", "change_today": "0.0%"}
+    }
+  },
+  "customers": {
+    "C-201": {"name": "Mr. Rahimi", "status": "active", "cash": "QAR 12,500", "holdings": {"EXBK": 400}, "last_statement": "November 2026"},
+    "C-202": {"name": "Ms. Tan", "status": "waiting for Qatar ID renewal", "cash": "QAR 0", "holdings": {}, "last_statement": "none"}
+  }
+}
