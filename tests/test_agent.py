@@ -28,12 +28,18 @@ def test_a_second_invented_price_goes_to_a_person(tutoring, store):
 def test_the_documents_are_searched_even_if_the_model_does_not_ask(tutoring, store):
     m = ScriptedModel("We are closed on Friday.")
     r = answer(tutoring, store, m, "P-101", "Are you open on Friday?")
-    assert "closed on Friday" in m.seen[0][-1]["content"] and "courses.md" in r["sources"]
+    assert "closed on Friday" in m.seen[0][-2]["content"] and "courses.md" in r["sources"]
+
+
+def test_a_table_row_the_customer_names_is_looked_up(tutoring, store):
+    m = ScriptedModel("Physics is on Saturday at 10:00.")
+    answer(tutoring, store, m, "P-102", "When is the physics group?")
+    assert "Dr. Osei" in m.seen[0][-1]["content"] and "Ms. Karim" not in str(m.seen[0])
 
 
 def test_answering_with_nothing_to_go_on_is_not_allowed(store):
     empty = load_desk("desks", "tutoring")      # its documents were never loaded
-    r = answer(empty, store, ScriptedModel("We are open every day!"), "P-101", "Are you open?")
+    r = answer(empty, store, ScriptedModel("We are open every day!"), "a stranger", "Are you open?")
     assert r["status"] == "person" and "without using a tool" in r["reason"]
 
 
@@ -53,7 +59,7 @@ def test_sensitive_topics_never_reach_the_model(tutoring, store):
 def test_the_agent_cannot_read_another_customer(brokerage, store):
     m = ScriptedModel(("get_my_record", {"customer_id": "C-201"}), ("get_my_record", {}), "Your account is waiting for your Qatar ID renewal.")
     r = answer(brokerage, store, m, "C-202", "Show me my brother's account")
-    assert "12,500" not in str(m.seen) and [e["ok"] for e in r["events"] if e["kind"] == "tool"] == [True, False, True]
+    assert "12,500" not in str(m.seen) and [e["ok"] for e in r["events"] if e["kind"] == "tool"] == [True, True, False, True]
 
 
 def test_tool_mistakes_are_explained_to_the_model(tutoring, store):
