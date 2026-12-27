@@ -1,0 +1,51 @@
+# The model server sits on a network with no internet access, so nothing a customer writes can leave.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment: { POSTGRES_USER: desk, POSTGRES_DB: desk, POSTGRES_PASSWORD: "${DB_PASSWORD:?Copy env.example to .env}" }
+    volumes: [db:/var/lib/postgresql/data]
+    networks: [private]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U desk -h 127.0.0.1"], interval: 3s, retries: 20 }
+
+  download-models:      # runs once, with internet, then stops
+    image: ollama/ollama
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["ollama serve & sleep 5; ollama pull ${LLM_MODEL:-qwen2.5:3b} && ollama pull nomic-embed-text"]
+    volumes: [models:/root/.ollama]
+
+  ollama:
+    image: ollama/ollama
+    volumes: [models:/root/.ollama]
+    networks: [private]
+    depends_on: { download-models: { condition: service_completed_successfully } }
+    healthcheck: { test: ["CMD", "ollama", "list"], interval: 5s, retries: 20 }
+
+  agent:
+    build: .
+    environment:
+      DATABASE_URL: "postgresql://desk:${DB_PASSWORD}@db:5432/desk"
+      LLM_URL: http://ollama:11434/v1
+      LLM_MODEL: "${LLM_MODEL:-qwen2.5:3b}"
+      STAFF_KEY: "${STAFF_KEY:?}"
+      CHANNEL_KEY: "${CHANNEL_KEY:?}"
+      WEBHOOK_URL: "${WEBHOOK_URL:-}"
+      WEBHOOK_SECRET: "${WEBHOOK_SECRET:-}"
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [private, front]
+    depends_on: { db: { condition: service_healthy }, ollama: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 40
+
+  web:
+    build: web
+    environment: { AGENT_URL: "http://agent:8000", STAFF_KEY: "${STAFF_KEY}", DESK_PASSWORD: "${DESK_PASSWORD:?}" }
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [front]
+    depends_on: { agent: { condition: service_healthy } }
+
+networks:
+  private: { internal: true }
+  front: {}
+volumes: { db: {}, models: {} }
