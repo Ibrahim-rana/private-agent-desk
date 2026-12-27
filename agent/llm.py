@@ -44,7 +44,9 @@ class LocalModel:
         return Reply((message.get("content") or "").strip(), calls, usage.get("prompt_tokens", 0),
                      usage.get("completion_tokens", 0), int((time.perf_counter() - started) * 1000))
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    def embed(self, texts: list[str], kind: str = "search_document") -> list[list[float]]:
+        if self.embed_model.startswith("nomic-embed-text"):      # this model expects to be told what the text is for
+            texts = [f"{kind}: {t}" for t in texts]
         r = self.http.post("/embeddings", json={"model": self.embed_model, "input": texts})
         r.raise_for_status()
         return [d["embedding"] for d in sorted(r.json()["data"], key=lambda d: d["index"])]

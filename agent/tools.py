@@ -58,7 +58,7 @@ class Toolbox:
         return text
 
     def _search_documents(self, query: str) -> str:
-        rows = self.store.search(self.desk.name, query, self.model.embed([query])[0])
+        rows = self.store.search(self.desk.name, query, self.model.embed([query], "search_query")[0])
         if not rows:
             return "Nothing found."
         return "\n\n".join(self._keep(r["source"], r["body"]) for r in rows)
