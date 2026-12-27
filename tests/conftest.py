@@ -24,7 +24,7 @@ class ScriptedModel:
             raise r
         return Reply(r) if isinstance(r, str) else Reply("", [{"id": "c1", "name": r[0], "args": r[1]}], 100, 10, 5)
 
-    def embed(self, texts):
+    def embed(self, texts, kind="search_document"):
         """Same words, similar vector. Enough to test the search without a real model."""
         out = []
         for t in texts:
