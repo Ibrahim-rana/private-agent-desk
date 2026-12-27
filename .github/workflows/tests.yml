@@ -1,0 +1,69 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rules:
+    name: Rules, API and Spark job
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: desk, POSTGRES_PASSWORD: desk, POSTGRES_DB: desk }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U desk -h 127.0.0.1" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pytest -q
+
+  web:
+    name: Next.js screen
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  live:
+    name: Real model, 24 test questions
+    needs: [rules, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      DB_PASSWORD: ci-only-password
+      STAFF_KEY: ci-only-staff-key-1234
+      CHANNEL_KEY: ci-only-channel-key-1234
+      DESK_PASSWORD: ci-only-password
+      LLM_MODEL: qwen2.5:3b
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 1200 db ollama agent web
+      - name: The model server cannot reach the internet
+        run: |
+          docker compose exec -T ollama timeout 10 bash -c 'exec 3<>/dev/tcp/127.0.0.1/11434'      # the test itself works
+          if docker compose exec -T ollama timeout 10 bash -c 'exec 3<>/dev/tcp/1.1.1.1/443'; then echo "It can!"; exit 1; fi
+      - name: The screen needs a password
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -u ci:$DESK_PASSWORD localhost:3000)" = 200
+      - name: Ask the real model every test question
+        run: docker compose exec -T agent python -m agent.evaluate --out /tmp/report.md --fail-under 0.8
+      - name: Show the report and the Spark metrics
+        if: always()
+        run: |
+          docker compose exec -T agent cat /tmp/report.md | tee -a "$GITHUB_STEP_SUMMARY"
+          docker compose exec -T agent python -m agent.export /tmp/events.jsonl
+          docker compose cp agent:/tmp/events.jsonl events.jsonl
+          pip install -q pyspark && python analytics/daily_metrics.py events.jsonl metrics
