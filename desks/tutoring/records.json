@@ -1,0 +1,15 @@
+{
+  "tables": {
+    "timetable": {
+      "Mathematics": {"days": "Sunday and Tuesday", "time": "17:00", "tutor": "Ms. Karim", "free_places": 3},
+      "English": {"days": "Monday and Wednesday", "time": "16:00", "tutor": "Mr. Doyle", "free_places": 0},
+      "Physics": {"days": "Saturday", "time": "10:00", "tutor": "Dr. Osei", "free_places": 5},
+      "Chemistry": {"days": "Thursday", "time": "18:00", "tutor": "Ms. Haddad", "free_places": 2},
+      "Biology": {"days": "Saturday", "time": "13:00", "tutor": "Ms. Lopez", "free_places": 4}
+    }
+  },
+  "customers": {
+    "P-101": {"parent": "Mrs. Aziz", "student": "Hana", "grade": 10, "subject": "Physics", "lessons_left": 4, "balance_due": "QAR 0", "next_lesson": "Saturday 10:00"},
+    "P-102": {"parent": "Mr. Silva", "student": "Leo", "grade": 7, "subject": "Mathematics", "lessons_left": 1, "balance_due": "QAR 450", "next_lesson": "Tuesday 17:00"}
+  }
+}
