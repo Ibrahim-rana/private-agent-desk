@@ -21,6 +21,7 @@ class Settings:
     database_url: str = _env("DATABASE_URL", "postgresql://desk:desk@127.0.0.1:5432/desk")
     llm_url: str = _env("LLM_URL", "http://127.0.0.1:11434/v1")
     llm_model: str = _env("LLM_MODEL", "qwen2.5:7b")
+    embed_url: str = _env("EMBED_URL", "")      # empty means the same server as the model
     embed_model: str = _env("EMBED_MODEL", "nomic-embed-text")
     desks_dir: str = _env("DESKS_DIR", "desks")
     staff_key: str = _env("STAFF_KEY", "")

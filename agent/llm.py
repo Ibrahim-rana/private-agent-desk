@@ -21,9 +21,12 @@ class Reply:
 
 class LocalModel:
     def __init__(self, s: Settings):
-        require_private(s.llm_url)
+        embed_url = s.embed_url or s.llm_url
+        for url in {s.llm_url, embed_url}:
+            require_private(url)
         self.model, self.embed_model = s.llm_model, s.embed_model
-        self.http = httpx.Client(base_url=s.llm_url.rstrip("/"), timeout=300)
+        self.http = httpx.Client(base_url=s.llm_url.rstrip("/"), timeout=600)
+        self.embed_http = httpx.Client(base_url=embed_url.rstrip("/"), timeout=600)
 
     def chat(self, messages: list[dict], tools: list[dict]) -> Reply:
         started = time.perf_counter()
@@ -47,6 +50,6 @@ class LocalModel:
     def embed(self, texts: list[str], kind: str = "search_document") -> list[list[float]]:
         if self.embed_model.startswith("nomic-embed-text"):      # this model expects to be told what the text is for
             texts = [f"{kind}: {t}" for t in texts]
-        r = self.http.post("/embeddings", json={"model": self.embed_model, "input": texts})
+        r = self.embed_http.post("/embeddings", json={"model": self.embed_model, "input": texts})
         r.raise_for_status()
         return [d["embedding"] for d in sorted(r.json()["data"], key=lambda d: d["index"])]
