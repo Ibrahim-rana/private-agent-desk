@@ -1,8 +1,9 @@
 import pytest
 
-from agent.config import PublicModelError, desk_names, load_desk, require_private
+from agent.config import PublicModelError, Settings, desk_names, load_desk, require_private
 from agent.graph import answer, check, numbers
 from agent.evaluate import grade
+from agent.llm import LocalModel
 
 from .conftest import ScriptedModel
 
@@ -104,6 +105,11 @@ def test_public_models_are_refused():
         require_private("https://8.8.8.8/v1")
     require_private("http://127.0.0.1:11434/v1")
     require_private("http://10.1.2.3:8000/v1")
+
+
+def test_a_public_search_model_is_refused_too():
+    with pytest.raises(PublicModelError):
+        LocalModel(Settings(llm_url="http://127.0.0.1:8000/v1", embed_url="https://8.8.8.8/v1"))
 
 
 def test_desk_names_cannot_leave_the_folder():
