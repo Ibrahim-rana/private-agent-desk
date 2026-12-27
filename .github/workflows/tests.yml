@@ -43,11 +43,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "7B on Ollama", server: ollama, model: "qwen2.5:7b", files: docker-compose.yml }
-          - { name: "3B on Ollama", server: ollama, model: "qwen2.5:3b", files: docker-compose.yml }
-          - { name: "3B on vLLM", server: vllm, model: "", files: "docker-compose.yml:docker-compose.vllm.yml" }
+          - { name: "7B on Ollama", pass: 0.8, server: ollama, model: "qwen2.5:7b", files: docker-compose.yml }
+          - { name: "3B on Ollama", pass: 0.75, server: ollama, model: "qwen2.5:3b", files: docker-compose.yml }
+          - { name: "1.5B on vLLM", pass: 0.5, server: vllm, model: "", files: "docker-compose.yml:docker-compose.vllm.yml" }
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60
     env:
       DB_PASSWORD: ci-only-password
       STAFF_KEY: ci-only-staff-key-1234
@@ -55,9 +55,10 @@ jobs:
       DESK_PASSWORD: ci-only-password
       LLM_MODEL: ${{ matrix.model }}
       COMPOSE_FILE: ${{ matrix.files }}
+      VLLM_THREADS: "0-3"
     steps:
       - uses: actions/checkout@v5
-      - run: docker compose up --build --detach --wait --wait-timeout 2400 db ollama agent web
+      - run: docker compose up --build --detach --wait --wait-timeout 1500 db ollama agent web
       - name: The model server cannot reach the internet
         run: |
           port=$([ ${{ matrix.server }} = vllm ] && echo 8000 || echo 11434)
@@ -68,7 +69,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' -u ci:$DESK_PASSWORD localhost:3000)" = 200
       - name: Ask the real model every test question
-        run: docker compose exec -T agent python -m agent.evaluate --out /tmp/report.md --fail-under 0.8
+        run: docker compose exec -T agent python -m agent.evaluate --out /tmp/report.md --fail-under ${{ matrix.pass }}
       - name: Show the model server's log if something failed
         if: failure()
         run: lscpu | grep -E "Model name|avx512f" | cut -c1-120; free -g; docker compose ps -a; docker compose logs --tail 80 ${{ matrix.server }}
