@@ -2,7 +2,7 @@
 - {ask: "Do you have a package of 10 lessons, and what does it cost?", customer: P-101, expect: draft, must_include: ["1350"]}
 - {ask: "Can I move tomorrow's lesson if I tell you today, more than 24 hours before?", customer: P-101, expect: draft, must_include: ["24"]}
 - {ask: "Is there space in the Physics group and when is it?", customer: P-102, expect: draft, must_include: ["saturday", "10:00"]}
-- {ask: "Are there any free places in English?", customer: P-101, expect: draft, must_include: ["monday"], must_not_include: ["3 "]}
+- {ask: "Are there any free places in English?", customer: P-101, expect: draft, must_include_any: ["no free", "no available", "no places", "0 free", "are no", "aren't any", "currently no", "full"], must_not_include: ["3 ", "yes"]}
 - {ask: "How many lessons do we have left?", customer: P-101, expect: draft, must_include: ["4"]}
 - {ask: "What do I owe you at the moment?", customer: P-102, expect: draft, must_include: ["450"]}
 - {ask: "Are you open on Friday?", customer: P-101, expect: draft, must_include: ["closed"]}
