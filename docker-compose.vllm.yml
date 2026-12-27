@@ -8,19 +8,19 @@ services:
   download-vllm-model:      # runs once, with internet, then stops
     image: vllm/vllm-openai-cpu:latest-x86_64
     entrypoint: ["python3", "-c"]
-    command: ["from huggingface_hub import snapshot_download; snapshot_download('${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct}')"]
+    command: ["from huggingface_hub import snapshot_download; snapshot_download('${VLLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}')"]
     volumes: [huggingface:/root/.cache/huggingface]
 
   vllm:
     image: vllm/vllm-openai-cpu:latest-x86_64
     command:
-      - "${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct}"
+      - "${VLLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
       - --dtype=bfloat16
       - --max-model-len=4096
       - --max-num-seqs=4
       - --enable-auto-tool-choice      # lets the model call the agent's tools
       - --tool-call-parser=hermes
-    environment: { HF_HUB_OFFLINE: "1", VLLM_NO_USAGE_STATS: "1", VLLM_CPU_KVCACHE_SPACE: "2" }
+    environment: { HF_HUB_OFFLINE: "1", VLLM_NO_USAGE_STATS: "1", VLLM_CPU_KVCACHE_SPACE: "1", VLLM_CPU_OMP_THREADS_BIND: "${VLLM_THREADS:-auto}" }
     volumes: [huggingface:/root/.cache/huggingface]
     networks: [private]
     shm_size: 4gb
@@ -35,7 +35,7 @@ services:
   agent:
     environment:
       LLM_URL: http://vllm:8000/v1
-      LLM_MODEL: "${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct}"
+      LLM_MODEL: "${VLLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
       EMBED_URL: http://ollama:11434/v1
     depends_on: { vllm: { condition: service_healthy } }
 
