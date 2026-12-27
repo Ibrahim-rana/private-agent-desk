@@ -27,7 +27,7 @@ Signed webhook . passes the approved reply to the company's email or WhatsApp sy
 | Part | Built with |
 |---|---|
 | Agent | Python, LangGraph, FastAPI, tool calling |
-| Model | Qwen 2.5 on Ollama, through the OpenAI-style API |
+| Model | Qwen 2.5 on Ollama or vLLM, through the OpenAI-style API |
 | Search | PostgreSQL with pgvector, combining meaning and exact words |
 | Approval screen | Next.js, React, TypeScript, server actions |
 | Daily metrics | Apache Spark (PySpark) |
@@ -42,6 +42,12 @@ cp env.example .env        # then change every value
 docker compose up --build
 ```
 
+To use vLLM instead of Ollama:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.vllm.yml up --build
+```
+
 Open http://localhost:3000. Sign in with any name and your `DESK_PASSWORD`. Then add a question:
 
 ```bash
@@ -53,18 +59,21 @@ curl -X POST localhost:8000/enquiries -H "X-Channel-Key: $CHANNEL_KEY" -H "Conte
 
 | Model | Passed | Wrong drafts for a person to catch |
 |---|---|---|
-| `qwen2.5:7b` (default) | **23 of 24** | 1 |
-| `qwen2.5:3b` | 20 of 24 | 2 |
+| Qwen 2.5 7B on Ollama (default) | **23 of 24** | 1 |
+| Qwen 2.5 1.5B on vLLM | 22 of 24 | 2 |
+| Qwen 2.5 3B on Ollama | 20 or 21 of 24 | 1 or 2 |
 
-Measured on 27 December 2026 in [this run](https://github.com/Ibrahim-rana/private-agent-desk/actions/runs/52158988961),
-on a GitHub machine with no graphics card, at about 10 to 30 seconds a question. The one failure: asked to recommend a
-laptop, it answered instead of handing over.
+Measured on 27 December 2026 ([Ollama run](https://github.com/Ibrahim-rana/private-agent-desk/actions/runs/52158988961),
+[vLLM run](https://github.com/Ibrahim-rana/private-agent-desk/actions/runs/52169832355)) on a GitHub machine with no
+graphics card. Scores can move by a question between runs. The 7B model's one failure: asked to recommend a laptop, it
+answered instead of handing over.
 
 The first version passed only 16 of 24 with the small model. I improved the agent using these same questions, so expect
 a lower score on new ones. A real desk should add its own questions, taken from real enquiries.
 
 Each desk has 12 test questions, including ones that must go to a person and one that tries to read another customer's
-balance. GitHub Actions starts everything with Docker, runs all 24 against both models, and fails below 80%.
+balance. GitHub Actions starts everything with Docker, runs all 24 against each model, and fails if a score drops
+too far (below 80% for the default).
 
 ```bash
 docker compose exec agent python -m agent.evaluate      # the same test on your machine
@@ -102,15 +111,15 @@ many the checks stopped, and how slow the model was. The export holds no names, 
 pip install -r requirements.txt -r requirements-dev.txt && pytest      # needs PostgreSQL with pgvector
 ```
 
-29 tests cover the rules around the model with fixed replies: invented prices, reading another customer's data, bad
+30 tests cover the rules around the model with fixed replies: invented prices, reading another customer's data, bad
 tool calls, endless loops, keys, double approvals and the Spark numbers.
 
 ## Limits
 
 - It is a learning project with invented companies. It has not been used by real customers.
 - The number check catches wrong figures, not wrong words. That is why a person reads every draft.
-- A small model on an ordinary processor is slow. A graphics card or a vLLM server would be faster. vLLM offers the same
-  API, but I have only tested Ollama.
+- A small model on an ordinary processor is slow. A graphics card would be faster. I have only tested
+  Ollama and vLLM on processors, not on a graphics card.
 - The screen uses one shared password. A real one would use the company's own sign-in.
 - Spark is far more than this much data needs. It is here to show the job would scale.
 
